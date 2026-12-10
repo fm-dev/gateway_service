@@ -1,0 +1,9 @@
+.git
+**/bin
+**/obj
+TestResults
+.sonarqube
+.env*
+.vs
+**/*.pem
+**/*.key
