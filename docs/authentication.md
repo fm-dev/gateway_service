@@ -13,6 +13,7 @@ Enable the endpoint and provide these settings using environment variables or th
 | `Jwt__Algorithm` | `RS256`. |
 | `Jwt__AccessTokenExpirationMinutes` | Defaults to 15. |
 | `Jwt__PrivateKeyPath` / `Jwt__PublicKeyPath` | Paths to matching RSA PEM files of at least 2048 bits. Use readable files outside the image and repository. |
+| `Jwt__PrivateKeyPem` / `Jwt__PublicKeyPem` | Full contents of the matching RSA PEM keys. Set the private key as a deployment secret. Each nonblank PEM value takes precedence over its corresponding file path. Multiline values and literal `\n` line breaks are supported. |
 
 Send JSON with `username` and `password` to `POST /api/auth/login`. A successful response contains `accessToken`, `tokenType`, `expiresIn` in seconds, and `expiresAt` in UTC. Send the access token with `Authorization: Bearer <token>`. Downstream services receive only the verification key and independently enforce token validation and resource-level authorization. In gateway endpoints, inject `ICurrentUserService` to access the validated user identity.
 

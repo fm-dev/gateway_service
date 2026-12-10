@@ -17,4 +17,6 @@ internal sealed class JwtOptions
     public int AccessTokenExpirationMinutes { get; set; } = 15;
     public string PrivateKeyPath { get; set; } = "";
     public string PublicKeyPath { get; set; } = "";
+    public string? PrivateKeyPem { get; set; }
+    public string? PublicKeyPem { get; set; }
 }

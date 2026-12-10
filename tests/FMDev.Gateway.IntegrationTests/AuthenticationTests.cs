@@ -146,8 +146,6 @@ public sealed class AuthGatewayFixture : IAsyncLifetime, IAsyncDisposable
     internal const string TestPassword = "test-pass-*\"";
     private readonly int loginPermits;
     private readonly RSA signing = RSA.Create(2048);
-    private readonly string privateKeyPath = Path.GetTempFileName();
-    private readonly string publicKeyPath = Path.GetTempFileName();
     private WebApplication? upstream;
     private WebApplication? gateway;
 
@@ -157,9 +155,6 @@ public sealed class AuthGatewayFixture : IAsyncLifetime, IAsyncDisposable
 
     public async Task InitializeAsync()
     {
-        await File.WriteAllTextAsync(privateKeyPath, signing.ExportPkcs8PrivateKeyPem());
-        await File.WriteAllTextAsync(publicKeyPath, signing.ExportSubjectPublicKeyInfoPem());
-
         upstream = CreateBuilder().Build();
         upstream.MapPost("/login-override", (Delegate)MockLogin);
         upstream.Map("/echo", (HttpContext context) => Results.Text(context.Request.Headers.Authorization));
@@ -179,8 +174,6 @@ public sealed class AuthGatewayFixture : IAsyncLifetime, IAsyncDisposable
             ["AuthenticationService:TimeoutSeconds"] = "1",
             ["Jwt:Issuer"] = Issuer,
             ["Jwt:Audience"] = Audience,
-            ["Jwt:PrivateKeyPath"] = privateKeyPath,
-            ["Jwt:PublicKeyPath"] = publicKeyPath,
             ["ReverseProxy:Clusters:mock:Destinations:default:Address"] = AddressOf(upstream).AbsoluteUri,
             ["ReverseProxy:Routes:rest:Match:Path"] = "/protected/rest",
             ["ReverseProxy:Routes:rest:ClusterId"] = "mock",
@@ -198,16 +191,22 @@ public sealed class AuthGatewayFixture : IAsyncLifetime, IAsyncDisposable
         var prefix = $"GATEWAY_TEST_{Guid.NewGuid():N}_";
         var endpointVariable = prefix + "AuthenticationService__Endpoint";
         var operationVariable = prefix + "AuthenticationService__OperationName";
+        var privatePemVariable = prefix + "Jwt__PrivateKeyPem";
+        var publicPemVariable = prefix + "Jwt__PublicKeyPem";
         try
         {
             Environment.SetEnvironmentVariable(endpointVariable, new Uri(AddressOf(upstream), "/login-override").AbsoluteUri);
             Environment.SetEnvironmentVariable(operationVariable, "GatewayLogin");
+            Environment.SetEnvironmentVariable(privatePemVariable, signing.ExportPkcs8PrivateKeyPem().Replace("\n", "\\n", StringComparison.Ordinal));
+            Environment.SetEnvironmentVariable(publicPemVariable, signing.ExportSubjectPublicKeyInfoPem());
             builder.Configuration.AddEnvironmentVariables(prefix);
         }
         finally
         {
             Environment.SetEnvironmentVariable(endpointVariable, null);
             Environment.SetEnvironmentVariable(operationVariable, null);
+            Environment.SetEnvironmentVariable(privatePemVariable, null);
+            Environment.SetEnvironmentVariable(publicPemVariable, null);
         }
 
         builder.AddGateway();
@@ -280,8 +279,6 @@ public sealed class AuthGatewayFixture : IAsyncLifetime, IAsyncDisposable
             await upstream.DisposeAsync();
         }
         signing.Dispose();
-        File.Delete(privateKeyPath);
-        File.Delete(publicKeyPath);
     }
 
     private static WebApplicationBuilder CreateBuilder()

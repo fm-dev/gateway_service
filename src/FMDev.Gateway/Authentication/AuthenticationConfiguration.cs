@@ -38,10 +38,10 @@ internal static partial class AuthenticationConfiguration
             .BindConfiguration("Jwt")
             .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer) &&
                 !string.IsNullOrWhiteSpace(options.Audience) &&
-                !string.IsNullOrWhiteSpace(options.PrivateKeyPath) &&
-                !string.IsNullOrWhiteSpace(options.PublicKeyPath) &&
+                (!string.IsNullOrWhiteSpace(options.PrivateKeyPem) || !string.IsNullOrWhiteSpace(options.PrivateKeyPath)) &&
+                (!string.IsNullOrWhiteSpace(options.PublicKeyPem) || !string.IsNullOrWhiteSpace(options.PublicKeyPath)) &&
                 options.Algorithm == "RS256" && options.AccessTokenExpirationMinutes is >= 1 and <= 60,
-                "Jwt requires an issuer, audience, matching PEM paths, RS256 and an expiration between 1 and 60 minutes.")
+                "Jwt requires an issuer, audience, matching PEM keys (content or file paths), RS256 and an expiration between 1 and 60 minutes.")
             .ValidateOnStart();
 
         services.AddSingleton<JwtKeys>();

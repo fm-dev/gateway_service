@@ -46,8 +46,8 @@ internal sealed class JwtKeys : IDisposable
         var settings = options.Value;
         try
         {
-            privateKey.ImportFromPem(File.ReadAllText(settings.PrivateKeyPath));
-            var publicPem = File.ReadAllText(settings.PublicKeyPath);
+            privateKey.ImportFromPem(ReadPem(settings.PrivateKeyPem, settings.PrivateKeyPath));
+            var publicPem = ReadPem(settings.PublicKeyPem, settings.PublicKeyPath);
             if (publicPem.Contains("PRIVATE KEY-----", StringComparison.Ordinal))
                 throw new InvalidOperationException();
             publicKey.ImportFromPem(publicPem);
@@ -72,6 +72,9 @@ internal sealed class JwtKeys : IDisposable
 
     public RsaSecurityKey SigningKey { get; }
     public RsaSecurityKey VerificationKey { get; }
+
+    private static string ReadPem(string? pem, string path) =>
+        string.IsNullOrWhiteSpace(pem) ? File.ReadAllText(path) : pem.Replace("\\n", "\n", StringComparison.Ordinal);
 
     public void Dispose()
     {
